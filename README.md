@@ -77,23 +77,34 @@ cmake --build build --parallel
 
 The game binary is `build/opus-skate`.
 
+### Arch Linux (PKGBUILD / AUR-style)
+
+The repo ships a `PKGBUILD`, so on Arch you can build and install it the
+native way.
+
+#### Install with makepkg
+
+```sh
+git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
+makepkg -si          # builds with cmake and installs opus-skate to /usr/bin
+```
+
+For an AUR submission, generate the metadata next to it:
+
+```sh
+makepkg --printsrcinfo > .SRCINFO
+```
+
 ### Install
 
-- **Arch Linux** — the repo ships a `PKGBUILD`, so the native way resolves
-  dependencies automatically:
-  ```sh
-  git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
-  makepkg -si        # builds with cmake, installs opus-skate to /usr/bin
-  ```
-  For an AUR submission, also generate the metadata: `makepkg --printsrcinfo > .SRCINFO`
-- **Other systems** — install from the CMake build tree:
-  ```sh
-  sudo cmake --install build            # default prefix: /usr/local
-  # or a custom prefix:
-  cmake --install build --prefix ~/.local
-  ```
-  This installs the `opus-skate` binary to `<prefix>/bin` and the license to
-  `<prefix>/share/licenses/opus-skate`.
+```sh
+sudo cmake --install build            # default prefix: /usr/local
+# or a custom prefix:
+cmake --install build --prefix ~/.local
+```
+
+This installs the `opus-skate` binary to `<prefix>/bin` and the license to
+`<prefix>/share/licenses/opus-skate`.
 
 ### macOS (Homebrew)
 
