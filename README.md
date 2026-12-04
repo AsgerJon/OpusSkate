@@ -26,13 +26,18 @@ Install the dependencies on your system:
 | macOS (Homebrew) | `brew install cmake sdl2` |
 | Windows (vcpkg) | `vcpkg install sdl2:x64-windows` then use the vcpkg toolchain (see below) |
 
-## Download (Windows: double-click installer)
+## Download (double-click installers)
 
-On tagged releases, CI builds **`OpusSkate-Setup.exe`** (Inno Setup installer:
-Start Menu + desktop shortcut + uninstaller) and a portable zip. Download the
-exe from the [Releases](https://github.com/AsgerJon/OpusSkate/releases) page and
-double-click it — no terminal required. The portable zip just needs
-`opus-skate.exe` + `SDL2.dll` side by side.
+On tagged releases, CI attaches ready-to-run builds to the
+[Releases](https://github.com/AsgerJon/OpusSkate/releases) page:
+
+- **Windows**: `OpusSkate-Setup.exe` (Inno Setup installer: Start Menu + desktop
+  shortcut + uninstaller) or a portable zip. Double-click the exe — no terminal.
+- **macOS**: `OpusSkate-macOS.dmg` (universal arm64 + x86_64). Double-click the
+  dmg, drag **OpusSkate** into Applications. The build is **unsigned** (no $99
+  Apple Developer fee), so the first launch may show a Gatekeeper warning —
+  right-click the app and choose **Open**, or allow it under
+  System Settings → Privacy & Security.
 
 ## Build from source
 
@@ -134,6 +139,7 @@ CMakeLists.txt          build definition (SDL2 + OpenGL, install rules)
 vcpkg.json              Windows dependency manifest (vcpkg install)
 PKGBUILD                Arch Linux package recipe (makepkg / AUR)
 packaging/windows/      Inno Setup script -> OpusSkate-Setup.exe
+packaging/macos/        Info.plist for the unsigned OpusSkate.app bundle
 src/skate.cpp           the entire game (single translation unit)
 .github/workflows/      CI: build checks (Linux/macOS) + release installer (Windows)
 LICENSE                 MIT

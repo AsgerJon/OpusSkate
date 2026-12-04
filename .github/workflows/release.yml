@@ -47,8 +47,53 @@ jobs:
       - name: Compile OpusSkate-Setup.exe
         run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DStagingDir="$PWD\dist\windows" packaging\windows\installer.iss'
 
-      - name: Create GitHub release with the installer
+      - name: Publish release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --title "OpusSkate $GITHUB_REF_NAME" --notes "Download **OpusSkate-Setup.exe** and double-click to install, or grab the portable zip."
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --title "OpusSkate $GITHUB_REF_NAME" --notes "Windows: double-click **OpusSkate-Setup.exe**, or use the portable zip."
+          fi
+
+  macos-dmg:
+    name: macOS .app + dmg (unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install sdl2
+
+      - name: Build universal app bundle
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_PREFIX_PATH="$(brew --prefix)"
+          cmake --build build --parallel
+
+      - name: Bundle SDL2 into the .app
+        run: |
+          APP=build/OpusSkate.app
+          EXE="$APP/Contents/MacOS/opus-skate"
+          SDL2_DYLIB=$(otool -L "$EXE" | awk '/libSDL2/ {print $1; exit}')
+          mkdir -p "$APP/Contents/Frameworks"
+          cp "$(brew --prefix)/lib/$(basename "$SDL2_DYLIB")" "$APP/Contents/Frameworks/"
+          install_name_tool -change "$SDL2_DYLIB" "@rpath/$(basename "$SDL2_DYLIB")" "$EXE"
+          install_name_tool -add_rpath "@loader_path/../Frameworks" "$EXE"
+
+      - name: Package dmg + zip
+        run: |
+          mkdir -p dist/macos
+          cp -R build/OpusSkate.app dist/macos/
+          ditto -c -k dist/macos/OpusSkate.app dist/OpusSkate-macOS.app.zip
+          hdiutil create -volname "OpusSkate" -srcfolder dist/macos -ov -format UDZO dist/OpusSkate-macOS.dmg
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/OpusSkate-macOS.dmg dist/OpusSkate-macOS.app.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/OpusSkate-macOS.dmg dist/OpusSkate-macOS.app.zip --title "OpusSkate $GITHUB_REF_NAME" --notes "macOS: download **OpusSkate-macOS.dmg**, drag to Applications. Unsigned build — if Gatekeeper complains, right-click the app and choose Open."
+          fi

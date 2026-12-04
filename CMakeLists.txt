@@ -49,6 +49,19 @@ else()
     target_compile_options(opus-skate PRIVATE -Wall)
 endif()
 
+if(APPLE)
+    # Produce a double-clickable OpusSkate.app on macOS. The release CI bundles
+    # SDL2 into Contents/Frameworks; locally the Homebrew prefixes in the rpath
+    # let the app find libSDL2.
+    set_target_properties(opus-skate PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_BUNDLE_NAME "OpusSkate"
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist")
+    set(CMAKE_INSTALL_RPATH "@loader_path/../Frameworks" "/opt/homebrew/lib" "/usr/local/lib")
+endif()
+
 include(GNUInstallDirs)
-install(TARGETS opus-skate RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS opus-skate
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        BUNDLE  DESTINATION .)
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/licenses/${PROJECT_NAME})
