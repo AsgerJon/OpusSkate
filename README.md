@@ -81,7 +81,7 @@ For an AUR submission, generate the metadata next to it:
 makepkg --printsrcinfo > .SRCINFO
 ```
 
-### Install (from a CMake build tree)
+### Install
 
 ```sh
 sudo cmake --install build            # default prefix: /usr/local
