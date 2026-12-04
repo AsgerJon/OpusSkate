@@ -26,23 +26,11 @@ Install the dependencies on your system:
 | macOS (Homebrew) | `brew install cmake sdl2` |
 | Windows (vcpkg) | `vcpkg install sdl2:x64-windows` then use the vcpkg toolchain (see below) |
 
-## Download (double-click installers)
+## Verifying downloads
 
-On tagged releases, CI attaches ready-to-run builds to the
-[Releases](https://github.com/AsgerJon/OpusSkate/releases) page:
-
-- **Windows**: `OpusSkate-Setup.exe` (Inno Setup installer: Start Menu + desktop
-  shortcut + uninstaller) or a portable zip. Double-click the exe — no terminal.
-  Note: the build is unsigned, so the first run triggers SmartScreen's
-  "Windows protected your PC" — click **More info → Run anyway**.
-- **macOS**: `OpusSkate-macOS.dmg` (universal arm64 + x86_64). Double-click the
-  dmg, drag **OpusSkate** into Applications. The build is **unsigned** (no $99
-  Apple Developer fee), so the first launch may show a Gatekeeper warning —
-  right-click the app and choose **Open**, or allow it under
-  System Settings → Privacy & Security.
-
-Every release also ships a **`SHA256SUMS`** file listing the SHA-256 hash of
-each binary. Verify a download before running it:
+Releases on the [Releases](https://github.com/AsgerJon/OpusSkate/releases) page
+ship a **`SHA256SUMS`** file listing the SHA-256 hash of each binary. Verify a
+download before running it:
 
 ```powershell
 # Windows (PowerShell)
