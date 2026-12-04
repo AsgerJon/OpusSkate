@@ -124,12 +124,15 @@ jobs:
           sha256sum artifacts/* | sed 's|artifacts/||' > SHA256SUMS   # exe / zip / dmg
           cat SHA256SUMS
 
-      - name: Attach SHA256SUMS to the release
+      - name: Attach SHA256SUMS to the release (asset + inline in the notes)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
+            BODY=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+            printf '%s\n\n## SHA256SUMS\n```text\n%s\n```\n' "$BODY" "$(cat SHA256SUMS)" > NOTES.md
+            gh release edit "$GITHUB_REF_NAME" --notes-file NOTES.md
           else
             gh release create "$GITHUB_REF_NAME" SHA256SUMS --title "OpusSkate $GITHUB_REF_NAME" --notes "SHA256 checksums of all release binaries (SHA256SUMS)."
           fi

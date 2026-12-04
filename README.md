@@ -28,9 +28,9 @@ Install the dependencies on your system:
 
 ## Verifying downloads
 
-Releases on the [Releases](https://github.com/AsgerJon/OpusSkate/releases) page
-ship a **`SHA256SUMS`** file listing the SHA-256 hash of each binary. Verify a
-download before running it:
+Each [Release](https://github.com/AsgerJon/OpusSkate/releases) lists the
+SHA-256 hash of every binary inline in the release notes and ships a
+**`SHA256SUMS`** file as a downloadable asset. Verify a binary before running it:
 
 ```powershell
 # Windows (PowerShell)
