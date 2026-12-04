@@ -1,0 +1,172 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  windows-installer:
+    name: Windows setup.exe + portable zip
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSYS2/MinGW toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: >-
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+
+      - name: Build the game
+        shell: msys2 {0}
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Stage installer files
+        shell: msys2 {0}
+        run: |
+          mkdir -p dist/windows
+          cp build/opus-skate.exe dist/windows/
+          cp /mingw64/bin/SDL2.dll dist/windows/
+          cp README.md dist/windows/README.txt
+
+      - name: Zip portable build
+        run: Compress-Archive -Path dist\windows\* -DestinationPath dist\OpusSkate-windows-portable.zip -Force
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Compile OpusSkate-Setup.exe
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DStagingDir="$PWD\dist\windows" packaging\windows\installer.iss'
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --title "OpusSkate $GITHUB_REF_NAME" --notes "Windows: double-click **OpusSkate-Setup.exe**, or use the portable zip. Unsigned build — SmartScreen will warn; choose *More info → Run anyway*."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/
+
+  chocolatey-package:
+    name: Chocolatey package (nupkg)
+    runs-on: windows-latest
+    needs: windows-installer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/
+
+      - name: Pack opusskate.nupkg
+        run: |
+          $ver = "$env:GITHUB_REF_NAME".TrimStart('v')
+          if (-not $ver -or $ver -eq "$env:GITHUB_REF_NAME") { $ver = "1.0.0" }
+          Copy-Item dist/OpusSkate-windows-portable.zip packaging/chocolatey/tools/opus-skate-windows.zip
+          choco pack packaging/chocolatey/opusskate.nuspec --version $ver --out dist/
+
+      - name: Publish nupkg to release + GitHub Packages (NuGet feed for choco)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $nupkg = Get-ChildItem dist/*.nupkg | Select-Object -First 1
+          if (gh release view "$env:GITHUB_REF_NAME" 2>$null) {
+            gh release upload "$env:GITHUB_REF_NAME" $nupkg.FullName --clobber
+          } else {
+            gh release create "$env:GITHUB_REF_NAME" $nupkg.FullName --title "OpusSkate $env:GITHUB_REF_NAME"
+          }
+          nuget push $nupkg.FullName -Source "https://nuget.pkg.github.com/AsgerJon/" -ApiKey $env:GH_TOKEN
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: choco-dist
+          path: dist/*.nupkg
+
+  macos-dmg:
+    name: macOS .app + dmg (unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install sdl2
+
+      - name: Build universal app bundle
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_PREFIX_PATH="$(brew --prefix)"
+          cmake --build build --parallel
+
+      - name: Bundle SDL2 into the .app
+        run: |
+          APP=build/OpusSkate.app
+          EXE="$APP/Contents/MacOS/opus-skate"
+          SDL2_DYLIB=$(otool -L "$EXE" | awk '/libSDL2/ {print $1; exit}')
+          mkdir -p "$APP/Contents/Frameworks"
+          cp "$(brew --prefix)/lib/$(basename "$SDL2_DYLIB")" "$APP/Contents/Frameworks/"
+          install_name_tool -change "$SDL2_DYLIB" "@rpath/$(basename "$SDL2_DYLIB")" "$EXE"
+          install_name_tool -add_rpath "@loader_path/../Frameworks" "$EXE"
+
+      - name: Package dmg + zip
+        run: |
+          mkdir -p dist/macos
+          cp -R build/OpusSkate.app dist/macos/
+          ditto -c -k dist/macos/OpusSkate.app dist/OpusSkate-macOS.app.zip
+          hdiutil create -volname "OpusSkate" -srcfolder dist/macos -ov -format UDZO dist/OpusSkate-macOS.dmg
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/OpusSkate-macOS.dmg dist/OpusSkate-macOS.app.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/OpusSkate-macOS.dmg dist/OpusSkate-macOS.app.zip --title "OpusSkate $GITHUB_REF_NAME" --notes "macOS: download **OpusSkate-macOS.dmg**, drag to Applications. Unsigned build — if Gatekeeper complains, right-click the app and choose Open."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dist
+          path: dist/OpusSkate-macOS.*
+
+  checksums:
+    name: SHA256SUMS
+    runs-on: ubuntu-latest
+    needs: [windows-installer, chocolatey-package, macos-dmg]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: "*-dist"
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          sha256sum artifacts/* | sed 's|artifacts/||' > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Attach SHA256SUMS to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" SHA256SUMS --title "OpusSkate $GITHUB_REF_NAME" --notes "SHA256 checksums of all release binaries (SHA256SUMS)."
+          fi
