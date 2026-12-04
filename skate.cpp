@@ -22,6 +22,7 @@
 //     K or X + dir ...... grab tricks (hold to keep grabbing -- let go before landing!)
 //     L or C + dir ...... grind / slide when near a rail, ledge, bench or curb
 //     I or Shift (+W) ... manual / nose manual (W/S keep balance) -- links combos
+//     G ................. taunt the crowd (3+ onlookers = bonus points)
 //     R reset  H help  M music  V camera  T 2-minute session  Esc pause  F11 fullscreen
 // ============================================================================
 #if __has_include(<SDL2/SDL.h>)
@@ -2225,8 +2226,9 @@ struct Combo {
 struct Input {
     bool up = false, down = false, left = false, right = false;
     bool ollie = false, flip = false, grab = false, grind = false, manual = false;           // held
+    bool taunt = false;                                                                      // held
     bool olliePress = false, ollieRelease = false, flipPress = false, grabPress = false;     // edges
-    bool grindPress = false, manualPress = false;
+    bool grindPress = false, manualPress = false, tauntPress = false;
 };
 
 enum PState { ST_RIDE = 0, ST_AIR, ST_GRIND, ST_MANUAL, ST_BAIL };
@@ -2259,6 +2261,7 @@ struct Player {
     // grind
     int rail = -1, railDir = 1, grindIdx = 0, lastRail = -1;
     float railT = 0, railSpeed = 0, grindTime = 0, railCooldown = 0, grindBuffer = 0, grindYaw = 0;
+    float tauntCool = 0;
     float bal = 0, balV = 0, balSeed = 0;
     bool grindFakie = false;
     // manual
@@ -2875,6 +2878,7 @@ void Player::update(const Input& in, float dt) {
     railCooldown = std::max(0.f, railCooldown - dt);
     grindBuffer = std::max(0.f, grindBuffer - dt);
     manualBuffer = std::max(0.f, manualBuffer - dt);
+    tauntCool = std::max(0.f, tauntCool - dt);
     landSquash = std::max(0.f, landSquash - dt * 2.5f);
     switch (state) {
         case ST_RIDE:
@@ -3275,8 +3279,10 @@ static void initNpcs() {
     }
 }
 
-static const char* CHEERS[] = {"NICE!", "SICK!", "WHOA!", "YO! DO THAT AGAIN!", "THAT WAS DOPE!", "RESPECT!"};
-static const char* ANGRY[] = {"HEY! I'M WALKIN' HERE!", "WATCH IT, KID!", "GET OFF THE SIDEWALK!", "OW! MY COFFEE!"};
+static const char* CHEERS[] = {"NICE!", "SICK!", "WHOA!", "YO! DO THAT AGAIN!", "THAT WAS DOPE!", "RESPECT!",
+    "LET'S GOOO!", "STOMP IT!", "FOR THE BOROUGH!", "KIDS THESE DAYS... AMAZING!"};
+static const char* ANGRY[] = {"HEY! I'M WALKIN' HERE!", "WATCH IT, KID!", "GET OFF THE SIDEWALK!", "OW! MY COFFEE!",
+    "MY BAGEL!", "NOT ON MY BLOCK!", "I'M LATE FOR WORK!"};
 
 static void updateNpcs(float dt, Player& pl, long long& lastBankSeen) {
     static Rng r(4242);
@@ -3287,7 +3293,7 @@ static void updateNpcs(float dt, Player& pl, long long& lastBankSeen) {
         float bd = 18.f;
         for (auto& n : npcs)
             if (n.knocked <= 0 && n.cheerCool <= 0 && len(n.pos - pl.pos) < bd) { bd = len(n.pos - pl.pos); best = &n; }
-        if (best) { speech(best->pos + V3(0, 2.1f, 0), CHEERS[r.irange(0, 5)]); best->cheerCool = 6.f; }
+        if (best) { speech(best->pos + V3(0, 2.1f, 0), CHEERS[r.irange(0, (int)(sizeof(CHEERS) / sizeof(CHEERS[0])) - 1)]); best->cheerCool = 6.f; }
         cheerEvent = false;
     }
     for (auto& n : npcs) {
@@ -3339,7 +3345,7 @@ static void updateNpcs(float dt, Player& pl, long long& lastBankSeen) {
                 float relSpeed = len(V3(pl.vel.x, 0, pl.vel.z) - wd * n.speed);
                 if (relSpeed > 3.2f) {
                     n.knocked = 2.4f;
-                    speech(n.pos + V3(0, 2.1f, 0), ANGRY[r.irange(0, 3)]);
+                    speech(n.pos + V3(0, 2.1f, 0), ANGRY[r.irange(0, (int)(sizeof(ANGRY) / sizeof(ANGRY[0])) - 1)]);
                     sfx(SFX_HEY, 0.8f, r.range(0.9f, 1.2f));
                     pl.bail("RAN INTO A PEDESTRIAN");
                 } else if (dh > 1e-3f) {
@@ -3400,6 +3406,14 @@ static void initPigeons() {
             pigeons.push_back(p);
         }
 }
+static void scarePigeon(Pigeon& p, Rng& r, V3 from) {
+    p.state = 1;
+    p.t = 0;
+    V3 rel = p.pos - from;
+    V3 away = norm(V3(rel.x, 0, rel.z) + V3(r.range(-0.5f, 0.5f), 0, r.range(-0.5f, 0.5f)));
+    p.vel = away * r.range(3.f, 5.f) + V3(0, r.range(3.5f, 5.5f), 0);
+    p.yaw = yawOf(away);
+}
 static void updatePigeons(float dt, const Player& pl) {
     static Rng r(99);
     bool flock = false;
@@ -3411,11 +3425,7 @@ static void updatePigeons(float dt, const Player& pl) {
             V3 rel = p.pos - pl.pos;
             float spd = len(pl.vel);
             if (len(rel) < 3.8f && (spd > 1.2f || pl.state == ST_AIR)) {
-                p.state = 1;
-                p.t = 0;
-                V3 away = norm(V3(rel.x, 0, rel.z) + V3(r.range(-0.5f, 0.5f), 0, r.range(-0.5f, 0.5f)));
-                p.vel = away * r.range(3.f, 5.f) + V3(0, r.range(3.5f, 5.5f), 0);
-                p.yaw = yawOf(away);
+                scarePigeon(p, r, pl.pos);
                 flock = true;
             }
         } else if (p.state == 1) {
@@ -3429,6 +3439,46 @@ static void updatePigeons(float dt, const Player& pl) {
         }
     }
     if (flock) sfx(SFX_PIGEONS, 0.7f);
+}
+
+// ----------------------------------------------------------------------------
+// Taunt: heckle the onlookers, scatter the pigeons, earn crowd-work bonus
+// ----------------------------------------------------------------------------
+static const char* TAUNTS[] = {
+    "YO! SHOW US SOMETHIN'!", "DO A KICKFLIP, COWARD!", "MY GRANDMA SKATES BETTER!",
+    "IS THAT ALL YOU GOT?!", "BOOOOO!", "WE WANT A 900!", "SKATE OR GET SKATED ON!",
+    "MY COUSIN'S A PRO!", "HEELFLIP OVER MY HEAD!", "DO IT FOR THE BOROUGH!"
+};
+static void doTaunt(Player& pl) {
+    if (pl.tauntCool > 0 || pl.state == ST_BAIL) return;
+    pl.tauntCool = 2.0f;
+    static Rng r(777001);
+    int reacted = 0;
+    for (auto& n : npcs) {
+        if (n.knocked > 0 || n.cheerCool > 0) continue;
+        if (len(n.pos - pl.pos) < 12.f && reacted < 4) {
+            speech(n.pos + V3(0, 2.1f, 0), TAUNTS[r.irange(0, (int)(sizeof(TAUNTS) / sizeof(TAUNTS[0])) - 1)]);
+            n.cheerCool = 5.f;
+            reacted++;
+        }
+    }
+    bool flock = false;
+    for (auto& p : pigeons) {
+        if (p.state == 0 && len(p.pos - pl.pos) < 6.f) {
+            scarePigeon(p, r, pl.pos);
+            flock = true;
+        }
+    }
+    if (flock) sfx(SFX_PIGEONS, 0.7f);
+    sfx(SFX_HEY, 0.6f, r.range(0.9f, 1.2f));
+    if (reacted >= 3) {
+        int bonus = 100 * reacted;
+        pl.score += bonus;
+        if (pl.score > pl.best) pl.best = pl.score;
+        char buf[64];
+        snprintf(buf, sizeof buf, "CROWD WORK!  +%d", bonus);
+        popup(buf, hexc(0xff9ad8), 1.2f, 1.8f);
+    } else popup("TAUNT!", Col(220, 220, 220), 0.9f, 1.2f);
 }
 static void drawPigeons(MeshBuilder& mb, V3 cam) {
     Col body = hexc(0x7d8088), head = hexc(0x4f5a5e), wing = hexc(0x8f939a);
@@ -4132,6 +4182,7 @@ static const char* HELP_LINES[] = {
     "K or X + DIR ...... GRABS (HOLD, LET GO TO LAND)",
     "L or C + DIR ...... GRIND / SLIDE NEAR RAILS",
     "I or SHIFT ........ MANUAL (+W NOSE) LINKS COMBOS",
+    "G ................. TAUNT (3+ CROWD = +PTS)",
     "",
     "FLIPS: -  KICKFLIP   A HEELFLIP   D SHOVE-IT",
     "  W IMPOSSIBLE   S 360 FLIP   PRESS AGAIN = DOUBLE",
@@ -4526,9 +4577,32 @@ struct KeySpan { int f0, f1; SDL_Scancode sc; };
 static SDL_Scancode keyName(const std::string& k) {
     static const std::pair<const char*, SDL_Scancode> map[] = {
         {"W", SDL_SCANCODE_W}, {"A", SDL_SCANCODE_A}, {"S", SDL_SCANCODE_S}, {"D", SDL_SCANCODE_D}, {"SPACE", SDL_SCANCODE_SPACE},
-        {"J", SDL_SCANCODE_J}, {"K", SDL_SCANCODE_K}, {"L", SDL_SCANCODE_L}, {"I", SDL_SCANCODE_I}, {"V", SDL_SCANCODE_V}};
+        {"J", SDL_SCANCODE_J}, {"K", SDL_SCANCODE_K}, {"L", SDL_SCANCODE_L}, {"I", SDL_SCANCODE_I}, {"V", SDL_SCANCODE_V},
+        {"G", SDL_SCANCODE_G}};
     for (auto& m : map) if (k == m.first) return m.second;
     return SDL_SCANCODE_UNKNOWN;
+}
+
+// All-time best score, persisted between runs
+static std::string bestScorePath() {
+    char* pref = SDL_GetPrefPath("OpusSkate", "ConcreteJungle");
+    std::string dir = pref && *pref ? pref : ".";
+    if (pref) SDL_free(pref);
+    return dir + "/best_score.txt";
+}
+static long long loadBestScore() {
+    FILE* f = fopen(bestScorePath().c_str(), "r");
+    if (!f) return 0;
+    long long v = 0;
+    if (fscanf(f, "%lld", &v) != 1 || v < 0) v = 0;
+    fclose(f);
+    return v;
+}
+static void saveBestScore(long long v) {
+    FILE* f = fopen(bestScorePath().c_str(), "w");
+    if (!f) return;
+    fprintf(f, "%lld\n", v);
+    fclose(f);
 }
 
 int main(int argc, char** argv) {
@@ -4623,6 +4697,7 @@ int main(int argc, char** argv) {
     initPigeons();
     initTraffic();
     P.reset(startPos, startYaw);
+    P.best = std::max(P.best, loadBestScore());
     P.vel = fwdYaw(startYaw) * startSpeed;
     cam.mode = startCam;
     cam.yaw = startYaw;
@@ -4689,6 +4764,7 @@ int main(int argc, char** argv) {
                         case SDL_SCANCODE_K: case SDL_SCANCODE_X: latched.grabPress = true; break;
                         case SDL_SCANCODE_L: case SDL_SCANCODE_C: latched.grindPress = true; break;
                         case SDL_SCANCODE_I: case SDL_SCANCODE_LSHIFT: case SDL_SCANCODE_RSHIFT: latched.manualPress = true; break;
+                        case SDL_SCANCODE_G: latched.tauntPress = true; break;
                         default: break;
                     }
                 } else if (mode == GM_PAUSE) {
@@ -4721,27 +4797,30 @@ int main(int argc, char** argv) {
         in.grab = held(SDL_SCANCODE_K, SDL_SCANCODE_X);
         in.grind = held(SDL_SCANCODE_L, SDL_SCANCODE_C);
         in.manual = held(SDL_SCANCODE_I, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT);
+        in.taunt = held(SDL_SCANCODE_G);
         if (!script.empty()) {   // scripted presses
             in.olliePress |= in.ollie && !lastIn.ollie;
             in.flipPress |= in.flip && !lastIn.flip;
             in.grabPress |= in.grab && !lastIn.grab;
             in.grindPress |= in.grind && !lastIn.grind;
             in.manualPress |= in.manual && !lastIn.manual;
+            in.tauntPress |= in.taunt && !lastIn.taunt;
         }
         in.olliePress |= latched.olliePress; in.flipPress |= latched.flipPress; in.grabPress |= latched.grabPress;
-        in.grindPress |= latched.grindPress; in.manualPress |= latched.manualPress;
+        in.grindPress |= latched.grindPress; in.manualPress |= latched.manualPress; in.tauntPress |= latched.tauntPress;
         lastIn = in;
         latched = Input();
 
         // ---------------------------------------------------------------- simulation
         if (mode == GM_PLAY) {
+            if (in.tauntPress) doTaunt(P);
             const float step = 1.f / 120.f;
             acc += frameDt;
             int n = 0;
             while (acc >= step && n < 12) {
                 P.prevPos = P.pos;
                 P.update(in, step);
-                in.olliePress = in.flipPress = in.grabPress = in.grindPress = in.manualPress = false;
+                in.olliePress = in.flipPress = in.grabPress = in.grindPress = in.manualPress = in.tauntPress = false;
                 acc -= step;
                 n++;
             }
@@ -4755,6 +4834,8 @@ int main(int argc, char** argv) {
                     mode = GM_RESULTS;
                     newBest = P.score > sessionBest;
                     sessionBest = std::max(sessionBest, P.score);
+                    if (P.score > P.best) P.best = P.score;
+                    saveBestScore(P.best);
                     sfx(SFX_BIGCOMBO);
                 }
             }
@@ -4917,6 +4998,7 @@ int main(int argc, char** argv) {
         SDL_GL_SwapWindow(win);
         frame++;
     }
+    saveBestScore(P.best);
     if (audioDev) SDL_CloseAudioDevice(audioDev);
     SDL_GL_DeleteContext(ctx);
     SDL_DestroyWindow(win);
