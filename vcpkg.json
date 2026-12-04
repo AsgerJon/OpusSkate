@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "opus-skate",
+  "version": "1.0.0",
+  "description": "Concrete Jungle: single-file 3D NYC street skateboarding game (SDL2 + OpenGL 3.3)",
+  "dependencies": [
+    "sdl2"
+  ]
+}

@@ -1,0 +1,54 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    name: Windows setup.exe + portable zip
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSYS2/MinGW toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: >-
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+
+      - name: Build the game
+        shell: msys2 {0}
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Stage installer files
+        shell: msys2 {0}
+        run: |
+          mkdir -p dist/windows
+          cp build/opus-skate.exe dist/windows/
+          cp /mingw64/bin/SDL2.dll dist/windows/
+          cp README.md dist/windows/README.txt
+
+      - name: Zip portable build
+        run: Compress-Archive -Path dist\windows\* -DestinationPath dist\OpusSkate-windows-portable.zip -Force
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Compile OpusSkate-Setup.exe
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DStagingDir="$PWD\dist\windows" packaging\windows\installer.iss'
+
+      - name: Create GitHub release with the installer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --title "OpusSkate $GITHUB_REF_NAME" --notes "Download **OpusSkate-Setup.exe** and double-click to install, or grab the portable zip."

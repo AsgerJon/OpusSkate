@@ -26,6 +26,14 @@ Install the dependencies on your system:
 | macOS (Homebrew) | `brew install cmake sdl2` |
 | Windows (vcpkg) | `vcpkg install sdl2:x64-windows` then use the vcpkg toolchain (see below) |
 
+## Download (Windows: double-click installer)
+
+On tagged releases, CI builds **`OpusSkate-Setup.exe`** (Inno Setup installer:
+Start Menu + desktop shortcut + uninstaller) and a portable zip. Download the
+exe from the [Releases](https://github.com/AsgerJon/OpusSkate/releases) page and
+double-click it — no terminal required. The portable zip just needs
+`opus-skate.exe` + `SDL2.dll` side by side.
+
 ## Build from source
 
 ```sh
@@ -75,17 +83,20 @@ cmake --build build --parallel
 ### Windows (vcpkg toolchain)
 
 ```powershell
-# one-time: install vcpkg and SDL2
+# one-time: install vcpkg
 git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
 C:\vcpkg\bootstrap-vcpkg.bat
-C:\vcpkg\vcpkg.exe install sdl2:x64-windows
 
-# build the game
+# build the game (vcpkg.json manifest installs SDL2 automatically)
 git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
+C:\vcpkg\vcpkg.exe install --triplet x64-windows
 cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=C:\vcpkg\scripts\buildsystems\vcpkg.cmake
 cmake --build build --config Release
 .\build\Release\opus-skate.exe
 ```
+
+To make your own `setup.exe` locally, install [Inno Setup 6](https://jrsoftware.org/isdl.php)
+and run `ISCC.exe /DStagingDir=<dir with opus-skate.exe + SDL2.dll> packaging\windows\installer.iss`.
 
 (With MSYS2/MinGW instead of vcpkg: `pacman -S mingw-w64-x86_64-SDL2 mingw-w64-x86_64-cmake`,
 then build with the generic CMake commands above.)
@@ -120,9 +131,11 @@ best score is saved between runs.
 
 ```
 CMakeLists.txt          build definition (SDL2 + OpenGL, install rules)
+vcpkg.json              Windows dependency manifest (vcpkg install)
 PKGBUILD                Arch Linux package recipe (makepkg / AUR)
+packaging/windows/      Inno Setup script -> OpusSkate-Setup.exe
 src/skate.cpp           the entire game (single translation unit)
-.github/workflows/      CI build on Linux and macOS
+.github/workflows/      CI: build checks (Linux/macOS) + release installer (Windows)
 LICENSE                 MIT
 ```
 
