@@ -80,9 +80,7 @@ The game binary is `build/opus-skate`.
 ### Arch Linux (PKGBUILD / AUR-style)
 
 The repo ships a `PKGBUILD`, so on Arch you can build and install it the
-native way.
-
-#### Install with makepkg
+native way (dependencies resolved automatically):
 
 ```sh
 git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
@@ -90,10 +88,7 @@ makepkg -si          # builds with cmake and installs opus-skate to /usr/bin
 ```
 
 For an AUR submission, generate the metadata next to it:
-
-```sh
-makepkg --printsrcinfo > .SRCINFO
-```
+`makepkg --printsrcinfo > .SRCINFO`
 
 ### Install
 
