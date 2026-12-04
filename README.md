@@ -54,6 +54,32 @@ Get-FileHash .\OpusSkate-Setup.exe -Algorithm SHA256   # compare with SHA256SUMS
 sha256sum -c SHA256SUMS
 ```
 
+## Run
+
+```sh
+opus-skate                 # or ./build/opus-skate from the build tree
+```
+
+Command-line options: `--fullscreen`, `--mute`, `--res 1600x900`, `--play`,
+`--title`, `--nohud`, `--nohelp`, `--tricks`, `--cam N`, `--pos x,z,yaw`,
+`--speed v`, `--keys "0-120:W,60-80:SPACE"` (scripted input),
+`--shot out.ppm --frames N` (headless screenshot), `--help`.
+
+## Controls
+
+Press **H** in-game for the full controls and trick list. Summary:
+
+- **W/Up** push, **S/Down** brake, **A/D** steer / spin / balance
+- **Space** ollie (hold to crouch, release to pop)
+- **J or Z + direction** flip tricks, **K or X + direction** grabs (hold, let go to land)
+- **L or C + direction** grind/slide near rails and ledges
+- **I or Shift** manual / nose manual — links combos
+- **G** taunt the crowd (3+ onlookers heckling back = CROWD WORK bonus points)
+- **T** 2-minute session, **R** reset, **V** camera, **M** music, **Esc** pause, **F11** fullscreen
+
+Collect the floating **S-K-A-T-E** letters for bonus points. Your all-time
+best score is saved between runs.
+
 ## Build from source
 
 ```sh
@@ -122,32 +148,6 @@ and run `ISCC.exe /DStagingDir=<dir with opus-skate.exe + SDL2.dll> packaging\wi
 
 (With MSYS2/MinGW instead of vcpkg: `pacman -S mingw-w64-x86_64-SDL2 mingw-w64-x86_64-cmake`,
 then build with the generic CMake commands above.)
-
-## Run
-
-```sh
-opus-skate                 # or ./build/opus-skate from the build tree
-```
-
-Command-line options: `--fullscreen`, `--mute`, `--res 1600x900`, `--play`,
-`--title`, `--nohud`, `--nohelp`, `--tricks`, `--cam N`, `--pos x,z,yaw`,
-`--speed v`, `--keys "0-120:W,60-80:SPACE"` (scripted input),
-`--shot out.ppm --frames N` (headless screenshot), `--help`.
-
-## Controls
-
-Press **H** in-game for the full controls and trick list. Summary:
-
-- **W/Up** push, **S/Down** brake, **A/D** steer / spin / balance
-- **Space** ollie (hold to crouch, release to pop)
-- **J or Z + direction** flip tricks, **K or X + direction** grabs (hold, let go to land)
-- **L or C + direction** grind/slide near rails and ledges
-- **I or Shift** manual / nose manual — links combos
-- **G** taunt the crowd (3+ onlookers heckling back = CROWD WORK bonus points)
-- **T** 2-minute session, **R** reset, **V** camera, **M** music, **Esc** pause, **F11** fullscreen
-
-Collect the floating **S-K-A-T-E** letters for bonus points. Your all-time
-best score is saved between runs.
 
 ## Project layout
 
