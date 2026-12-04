@@ -41,6 +41,19 @@ On tagged releases, CI attaches ready-to-run builds to the
   right-click the app and choose **Open**, or allow it under
   System Settings → Privacy & Security.
 
+Every release also ships a **`SHA256SUMS`** file listing the SHA-256 hash of
+each binary. Verify a download before running it:
+
+```powershell
+# Windows (PowerShell)
+Get-FileHash .\OpusSkate-Setup.exe -Algorithm SHA256   # compare with SHA256SUMS
+```
+
+```sh
+# Linux / macOS
+sha256sum -c SHA256SUMS
+```
+
 ## Build from source
 
 ```sh
