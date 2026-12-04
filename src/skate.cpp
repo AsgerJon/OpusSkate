@@ -7,12 +7,14 @@
 //              fonts, sound effects and music are generated procedurally).
 //   Libraries: SDL2 (window, input, audio) + OpenGL 3.3 core. No raylib.
 //
-//   BUILD
-//     Linux  : g++ -O2 -std=c++17 skate.cpp -o skate $(sdl2-config --cflags --libs) -lGL
-//     macOS  : clang++ -O2 -std=c++17 skate.cpp -o skate $(sdl2-config --cflags --libs) -framework OpenGL
-//     Windows: g++ -O2 -std=c++17 skate.cpp -o skate.exe -lmingw32 -lSDL2main -lSDL2 -lopengl32
+//   BUILD (see CMakeLists.txt / README.md)
+//     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+//     cmake --build build          # binary: build/opus-skate
+//     cmake --install build        # optional: install to the system prefix
+//   Direct compiler fallback (no CMake):
+//     g++ -O2 -std=c++17 src/skate.cpp -o opus-skate $(sdl2-config --cflags --libs) -lGL
 //   RUN
-//     ./skate                 options: --fullscreen  --mute  --res 1600x900
+//     ./opus-skate            options: --fullscreen  --mute  --res 1600x900
 //
 //   CONTROLS (also shown in-game -- press H)
 //     W / Up ............ push (accelerate)          S / Down ...... brake

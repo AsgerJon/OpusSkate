@@ -1,0 +1,18 @@
+# CMake build trees
+build/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+
+# Compiled binaries and objects
+/opus-skate
+/skate
+*.o
+*.obj
+
+# Local data written at runtime
+best_score.txt
+
+# Editor / OS noise
+*.swp
+.DS_Store
