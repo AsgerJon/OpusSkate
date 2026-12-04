@@ -22,7 +22,7 @@ Install the dependencies on your system:
 |----|---------|
 | Debian/Ubuntu | `sudo apt install build-essential cmake libsdl2-dev libgl1-mesa-dev` |
 | Fedora | `sudo dnf install gcc-c++ cmake SDL2-devel mesa-libGL-devel` |
-| Arch | `sudo pacman -S base-devel cmake sdl2 glu` |
+| Arch | `sudo pacman -S base-devel cmake sdl2 libglvnd` — or use the included `PKGBUILD` (see below) |
 | macOS (Homebrew) | `brew install cmake sdl2` |
 | Windows (vcpkg) | `vcpkg install sdl2:x64-windows` then use the vcpkg toolchain (see below) |
 
@@ -35,6 +35,22 @@ cmake --build build --parallel
 
 The game binary is `build/opus-skate`.
 
+### Arch Linux (PKGBUILD / AUR-style)
+
+The repo ships a `PKGBUILD`, so on Arch you can build and install it the
+native way (dependencies resolved automatically):
+
+```sh
+git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
+makepkg -si          # builds with cmake and installs opus-skate to /usr/bin
+```
+
+For an AUR submission, generate the metadata next to it:
+
+```sh
+makepkg --printsrcinfo > .SRCINFO
+```
+
 ### Install
 
 ```sh
@@ -46,12 +62,33 @@ cmake --install build --prefix ~/.local
 This installs the `opus-skate` binary to `<prefix>/bin` and the license to
 `<prefix>/share/licenses/opus-skate`.
 
+### macOS (Homebrew)
+
+```sh
+brew install cmake sdl2
+git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix)"
+cmake --build build --parallel
+./build/opus-skate
+```
+
 ### Windows (vcpkg toolchain)
 
 ```powershell
+# one-time: install vcpkg and SDL2
+git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
+C:\vcpkg\bootstrap-vcpkg.bat
+C:\vcpkg\vcpkg.exe install sdl2:x64-windows
+
+# build the game
+git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
 cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=C:\vcpkg\scripts\buildsystems\vcpkg.cmake
 cmake --build build --config Release
+.\build\Release\opus-skate.exe
 ```
+
+(With MSYS2/MinGW instead of vcpkg: `pacman -S mingw-w64-x86_64-SDL2 mingw-w64-x86_64-cmake`,
+then build with the generic CMake commands above.)
 
 ## Run
 
@@ -83,6 +120,7 @@ best score is saved between runs.
 
 ```
 CMakeLists.txt          build definition (SDL2 + OpenGL, install rules)
+PKGBUILD                Arch Linux package recipe (makepkg / AUR)
 src/skate.cpp           the entire game (single translation unit)
 .github/workflows/      CI build on Linux and macOS
 LICENSE                 MIT
