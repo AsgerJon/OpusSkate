@@ -33,6 +33,8 @@ On tagged releases, CI attaches ready-to-run builds to the
 
 - **Windows**: `OpusSkate-Setup.exe` (Inno Setup installer: Start Menu + desktop
   shortcut + uninstaller) or a portable zip. Double-click the exe — no terminal.
+  Note: the build is unsigned, so the first run triggers SmartScreen's
+  "Windows protected your PC" — click **More info → Run anyway**.
 - **macOS**: `OpusSkate-macOS.dmg` (universal arm64 + x86_64). Double-click the
   dmg, drag **OpusSkate** into Applications. The build is **unsigned** (no $99
   Apple Developer fee), so the first launch may show a Gatekeeper warning —
@@ -106,6 +108,24 @@ and run `ISCC.exe /DStagingDir=<dir with opus-skate.exe + SDL2.dll> packaging\wi
 (With MSYS2/MinGW instead of vcpkg: `pacman -S mingw-w64-x86_64-SDL2 mingw-w64-x86_64-cmake`,
 then build with the generic CMake commands above.)
 
+### Windows via Chocolatey
+
+Release builds also produce an `opusskate.<version>.nupkg`. Two ways to install:
+
+1. **This repo's own feed** (GitHub Packages, published automatically on tags) —
+   needs a GitHub PAT with `read:packages` even for a public repo:
+   ```powershell
+   choco source add -n opus-skate -s "https://nuget.pkg.github.com/AsgerJon/" -u <your-github-username> -p <PAT>
+   choco install opusskate -y
+   ```
+2. **Community Chocolatey feed** (`choco install opusskate`): the package files
+   live in `packaging/chocolatey/` and are submitted as a PR to
+   [chocolatey-community/chocolatey-packages](https://github.com/chocolatey-community/chocolatey-packages)
+   — Chocolatey doesn't accept direct pushes, it's PR-reviewed.
+
+Or grab the `.nupkg` from the Releases page and install locally:
+`choco install opusskate --source . -y`
+
 ## Run
 
 ```sh
@@ -140,6 +160,7 @@ vcpkg.json              Windows dependency manifest (vcpkg install)
 PKGBUILD                Arch Linux package recipe (makepkg / AUR)
 packaging/windows/      Inno Setup script -> OpusSkate-Setup.exe
 packaging/macos/        Info.plist for the unsigned OpusSkate.app bundle
+packaging/chocolatey/   Chocolatey package (nuspec + install script -> nupkg)
 src/skate.cpp           the entire game (single translation unit)
 .github/workflows/      CI: build checks (Linux/macOS) + release installer (Windows)
 LICENSE                 MIT

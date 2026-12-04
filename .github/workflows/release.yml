@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   windows-installer:
@@ -54,8 +55,44 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --title "OpusSkate $GITHUB_REF_NAME" --notes "Windows: double-click **OpusSkate-Setup.exe**, or use the portable zip."
+            gh release create "$GITHUB_REF_NAME" dist/OpusSkate-Setup.exe dist/OpusSkate-windows-portable.zip --title "OpusSkate $GITHUB_REF_NAME" --notes "Windows: double-click **OpusSkate-Setup.exe**, or use the portable zip. Unsigned build — SmartScreen will warn; choose *More info → Run anyway*."
           fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/
+
+  chocolatey-package:
+    name: Chocolatey package (nupkg)
+    runs-on: windows-latest
+    needs: windows-installer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/
+
+      - name: Pack opusskate.nupkg
+        run: |
+          $ver = "$env:GITHUB_REF_NAME".TrimStart('v')
+          if (-not $ver -or $ver -eq "$env:GITHUB_REF_NAME") { $ver = "1.0.0" }
+          Copy-Item dist/OpusSkate-windows-portable.zip packaging/chocolatey/tools/opus-skate-windows.zip
+          choco pack packaging/chocolatey/opusskate.nuspec --version $ver --out dist/
+
+      - name: Publish nupkg to release + GitHub Packages (NuGet feed for choco)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $nupkg = Get-ChildItem dist/*.nupkg | Select-Object -First 1
+          if (gh release view "$env:GITHUB_REF_NAME" 2>$null) {
+            gh release upload "$env:GITHUB_REF_NAME" $nupkg.FullName --clobber
+          } else {
+            gh release create "$env:GITHUB_REF_NAME" $nupkg.FullName --title "OpusSkate $env:GITHUB_REF_NAME"
+          }
+          nuget push $nupkg.FullName -Source "https://nuget.pkg.github.com/AsgerJon/" -ApiKey $env:GH_TOKEN
 
   macos-dmg:
     name: macOS .app + dmg (unsigned)
