@@ -1,0 +1,15 @@
+Source: opus-skate
+Section: games
+Priority: optional
+Maintainer: AsgerJon <noreply@github.com>
+Build-Depends: debhelper-compat (= 13), cmake, g++, libsdl2-dev, libgl1-mesa-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/AsgerJon/OpusSkate
+
+Package: opus-skate
+Architecture: any
+Depends: libsdl2-2.0-0, libgl1, ${shlibs:Depends}, ${misc:Depends}
+Description: Concrete Jungle: single-file 3D NYC street skateboarding game
+ OpusSkate ("Concrete Jungle") is a 3D street skateboarding game set on an
+ early-2000s New York City block. Single C++17 translation unit, SDL2 +
+ OpenGL 3.3, all assets generated procedurally at runtime.

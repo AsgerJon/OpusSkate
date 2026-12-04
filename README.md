@@ -90,6 +90,18 @@ makepkg -si          # builds with cmake and installs opus-skate to /usr/bin
 For an AUR submission, generate the metadata next to it:
 `makepkg --printsrcinfo > .SRCINFO`
 
+### Debian / Ubuntu (debian/ packaging)
+
+The repo ships a `debian/` directory, so build a `.deb` the native way —
+build dependencies are read from `debian/control`:
+
+```sh
+git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
+sudo apt build-dep .            # cmake, g++, libsdl2-dev, libgl1-mesa-dev, debhelper
+dpkg-buildpackage -us -uc -b     # produces ../opus-skate_1.0.0-1_amd64.deb
+sudo apt install ../opus-skate_1.0.0-1_amd64.deb
+```
+
 ### Install
 
 ```sh
@@ -138,6 +150,7 @@ then build with the generic CMake commands above.)
 CMakeLists.txt          build definition (SDL2 + OpenGL, install rules)
 vcpkg.json              Windows dependency manifest (vcpkg install)
 PKGBUILD                Arch Linux package recipe (makepkg / AUR)
+debian/                 Debian/Ubuntu package recipe (dpkg-buildpackage / .deb)
 packaging/windows/      Inno Setup script -> OpusSkate-Setup.exe
 packaging/macos/        Info.plist for the unsigned OpusSkate.app bundle
 src/skate.cpp           the entire game (single translation unit)

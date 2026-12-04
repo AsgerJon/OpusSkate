@@ -16,3 +16,9 @@ best_score.txt
 # Editor / OS noise
 *.swp
 .DS_Store
+
+# Debian packaging artifacts
+*.deb
+debian/opus-skate/
+debian/*.substvars
+debian/debhelper-build-stamp
