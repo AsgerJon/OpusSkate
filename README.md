@@ -100,6 +100,7 @@ git clone https://github.com/AsgerJon/OpusSkate.git && cd OpusSkate
 sudo apt build-dep .            # cmake, g++, libsdl2-dev, libgl1-mesa-dev, debhelper
 dpkg-buildpackage -us -uc -b     # produces ../opus-skate_1.0.0-1_amd64.deb
 sudo apt install ../opus-skate_1.0.0-1_amd64.deb
+opus-skate                       # starts the game
 ```
 
 ### Install
